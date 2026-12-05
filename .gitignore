@@ -28,3 +28,6 @@ coverage
 .env
 .env.*
 !.env.example
+
+# Claude Code: preferências pessoais (o .claude/settings.json do time é versionado)
+.claude/settings.local.json

@@ -1,0 +1,4 @@
+{
+  "//": "Os hooks são CommonJS; o package.json da raiz declara \"type\": \"module\".",
+  "type": "commonjs"
+}

@@ -1,0 +1,70 @@
+---
+name: entregar
+description: Entrega uma mudança pelo fluxo do projeto - branch, commits em Conventional Commits, checks locais, push da branch e PR com checklist de revisão - e para até o Ramon revisar e fazer o merge no GitHub. Use quando a tarefa estiver pronta para subir.
+---
+
+# Entregar
+
+O merge é sempre do Ramon, no GitHub. Esta skill termina com o PR aberto e o link entregue, nunca com merge.
+
+## 1. Checks locais (todos verdes antes do push)
+
+```bash
+npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
+node --test .claude/hooks/tests/hooks.test.js   # só se mexeu em .claude/hooks
+```
+
+Se algo falhar, corrija antes; não suba com o CI vermelho conhecido.
+
+## 2. Branch
+
+- Nome: `feat/<assunto>`, `fix/<assunto>`, `chore/<assunto>`, `docs/<assunto>` (kebab-case, curto).
+- Se ainda estiver na `main`: `git switch -c <branch>`.
+
+## 3. Commits
+
+- Conventional Commits em português: `feat(decks): ...`, `fix(auth): ...`, `test(editor): ...` (o hook `commit-message` confere).
+- Um commit por passo lógico (ex.: chamadas da API, tela, teste), não um commitzão.
+- Antes de cada commit, `git status` e `git diff --cached` para conferir o que vai. Nada de `.env`, `node_modules/`, `dist/` ou `coverage/` (o hook `protect-secrets` varre segredos).
+- Finalize a mensagem com a linha de coautoria indicada pelo sistema, quando houver.
+
+## 4. Mudança que depende da API
+
+Se a tela usa rota ou campo que ainda não existe na `main` da API, diga isso no PR e ponha o link do PR da API. O merge do front só depois do da API.
+
+## 5. Push e PR
+
+```bash
+git push -u origin HEAD
+gh pr create --base main --title "<tipo>(<escopo>): <resumo>" --body-file <arquivo>
+```
+
+Corpo do PR, em português:
+
+```markdown
+## O que muda
+- ...
+
+## Por quê
+...
+
+## Como revisar
+1. Comece por <arquivo/pasta> ...
+2. ...
+
+## Como testar localmente
+...
+
+## Checklist
+- [ ] Lint, typecheck, testes e build verdes localmente
+- [ ] Sem segredos ou dados pessoais
+- [ ] Telas revisadas no celular (360px) e no tema escuro
+- [ ] Depende de PR da API? (link)
+- [ ] ADR atualizado (se mudou decisão)
+```
+
+## 6. Parar
+
+- Mande ao usuário o link do PR e um resumo curto do que revisar.
+- **Não** faça merge, não ative auto-merge e não faça push na `main` (o hook `git-guard` bloqueia).
+- Acompanhe o CI só se o usuário pedir. Se o CI falhar, corrija na mesma branch com novos commits.
