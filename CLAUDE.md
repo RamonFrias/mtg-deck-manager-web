@@ -1,0 +1,64 @@
+# MTG Deck Manager Web · instruções para o Claude
+
+Front web do app para cadastrar decks de Magic (React 19 + Vite + TypeScript). Repositório **público**: nada de segredo, dado pessoal ou nome de cliente no código, em commit ou em PR.
+
+A API fica no [mtg-deck-manager-api](https://github.com/RamonFrias/mtg-deck-manager-api) (ADR 0006 de lá). O contrato entre os dois é o OpenAPI publicado pela API em `/openapi/v1.json` (documentação navegável em `/scalar`).
+
+## Fluxo de trabalho
+
+- Nada entra na `main` sem PR. Fluxo: branch → commits → push da branch → PR → o Ramon revisa e faz o merge no GitHub. Nunca fazer merge, nunca ativar auto-merge, nunca push direto na `main`.
+- Commits em Conventional Commits, em português: `feat(decks): ...`, `fix(auth): ...`, `chore: ...`.
+- Decisão de arquitetura do front → ADR em `docs/adr` (skill `adr`). Regras de negócio e decisões do produto todo ficam nos ADRs da API.
+- Tela que depende de rota ou campo novo da API: o PR da API vem primeiro; o PR do front aponta para ele e só entra depois.
+- Antes de criar hooks, skills ou agents novos: listar a proposta numerada e esperar o Ramon escolher.
+
+## Estrutura
+
+Padrão completo na skill `nova-tela`. Resumo:
+
+- `src/pages/`: uma página por rota; só busca os dados e monta.
+- `src/features/<recurso>/`: `api.ts` (chamadas e tipos do contrato), `queries.ts` (TanStack Query), `schemas.ts` (Zod), `components/`.
+- `src/components/`: componentes genéricos. `src/lib/api.ts`: cliente HTTP (`api.get/post/put/delete`, `ApiError` com ProblemDetails).
+- Alias `@/` aponta para `src/`.
+
+Tipos, schemas e chamadas da API ficam fora dos componentes: se o app mobile usar React Native, eles podem virar um pacote compartilhado.
+
+## Regras de negócio (decididas na API, ADR 0005 de lá)
+
+O front repete limites só para dar feedback rápido; quem decide é a API, e o erro dela sempre é tratado.
+
+- Cores: Branco, Azul, Preto, Vermelho, Verde; nenhuma = incolor.
+- Formatos de 60 cartas: mínimo de 60, sideboard até 15, até 4 cópias. Commander: exatamente 100, singleton, sem sideboard. Limitado: mínimo de 40. Casual: sem regras.
+- Terrenos básicos são ilimitados em todos os formatos.
+- Passar de um máximo bloqueia o salvamento (a API responde 422); ficar abaixo do mínimo e o que depende da Scryfall só avisam.
+- Deck público ou privado; só o dono edita ou exclui.
+- Autocomplete de cartas sempre pela API, nunca direto na Scryfall.
+
+## Sessão e segurança
+
+- A sessão é um cookie HttpOnly da API. Nada de token ou dado de sessão em `localStorage`, `sessionStorage` ou URL.
+- Front e API na mesma origem: proxy do Vite em dev, proxy reverso em produção. Por isso as chamadas usam `/api/...` relativo.
+- Variável `VITE_*` vai para o bundle e qualquer um lê: nunca ponha segredo nela.
+- Nada de `dangerouslySetInnerHTML` com conteúdo de usuário.
+
+## Comandos
+
+```bash
+npm install
+npm run dev                                    # http://localhost:5173 (precisa da API em :5080)
+npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
+node --test .claude/hooks/tests/hooks.test.js  # testes dos hooks
+```
+
+Gotchas:
+
+- TypeScript 7 (compilador nativo) e Vite 8; lint é o oxlint, não o ESLint.
+- React Router 8: `RouterProvider` vem de `react-router/dom`.
+- O Vitest só procura testes em `src/` (`test.include` em `vite.config.ts`).
+- O `package.json` da raiz é `"type": "module"`; os hooks são CommonJS por causa do `.claude/package.json`.
+
+## Configuração do Claude Code neste repositório
+
+- Hooks em `.claude/hooks` (descritos no README de lá). Bloqueiam segredos, push/commit na `main` e comandos destrutivos; formatam com Prettier e oxlint ao editar; rodam typecheck, lint e os testes ligados ao que mudou ao encerrar.
+- Skills em `.claude/skills`: nova-tela, rodar-local, entregar, adr.
+- Agents em `.claude/agents`: arquiteto, frontend-ux, qa, seguranca.
