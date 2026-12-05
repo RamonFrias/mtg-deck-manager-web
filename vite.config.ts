@@ -1,0 +1,28 @@
+/// <reference types="vitest/config" />
+import { fileURLToPath, URL } from 'node:url'
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
+  server: {
+    port: 5173,
+    // O front chama /api na própria origem e o Vite repassa para a API (repositório mtg-deck-manager-api).
+    // Assim o cookie de login funciona sem CORS (mesma origem).
+    proxy: {
+      '/api': { target: 'http://localhost:5080', changeOrigin: false },
+    },
+  },
+  test: {
+    // Só os testes do app; os dos hooks (.claude) rodam com node --test.
+    include: ['src/**/*.test.{ts,tsx}'],
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    css: false,
+  },
+})
