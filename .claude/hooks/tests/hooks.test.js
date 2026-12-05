@@ -356,3 +356,20 @@ test('session-context devolve o contexto da sessão', () => {
   assert.match(ctx, /API local:/);
   assert.match(ctx, /npm install/);
 });
+
+test('stop-checks avisa e mantém a pendência quando falta o oxlint', () => {
+  const root = tempDir();
+  const session = `stop-nolint-${process.pid}`;
+  const evt = { session_id: session };
+  try {
+    write(root, 'node_modules/typescript/bin/tsc', 'process.exit(0);');
+    L.writeState(evt, 'pending-build', ['src/x.ts']);
+    const r = runHook('stop-checks.js', root, { hook_event_name: 'Stop', session_id: session });
+    assert.equal(r.code, 0, r.stderr);
+    assert.match(r.json.systemMessage, /oxlint não instalado/);
+    assert.deepEqual(L.readState(evt, 'pending-build', []), ['src/x.ts']);
+  } finally {
+    L.clearState(evt, 'pending-build');
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

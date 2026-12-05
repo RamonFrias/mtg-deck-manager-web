@@ -19,9 +19,12 @@ function steps(root) {
   const tsc = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
   const oxlint = path.join(root, 'node_modules', 'oxlint', 'bin', 'oxlint');
   if (!fs.existsSync(tsc)) return [{ name: 'typecheck', missing: 'dependências não instaladas (rode npm install)' }];
-  const out = [{ name: 'tsc -b', cmd: process.execPath, args: [tsc, '-b'], cwd: root }];
-  if (fs.existsSync(oxlint)) out.push({ name: 'oxlint', cmd: process.execPath, args: [oxlint], cwd: root });
-  return out;
+  return [
+    { name: 'tsc -b', cmd: process.execPath, args: [tsc, '-b'], cwd: root },
+    fs.existsSync(oxlint)
+      ? { name: 'oxlint', cmd: process.execPath, args: [oxlint], cwd: root }
+      : { name: 'oxlint', missing: 'oxlint não instalado (rode npm install): o lint não rodou' },
+  ];
 }
 
 /** @returns {{ ran: boolean, failures: string[], passed: string[], notes: string[] }} */

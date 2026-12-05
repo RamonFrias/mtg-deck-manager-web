@@ -20,7 +20,7 @@ Se faltar `node_modules`: `npm install`.
 
 `npm run dev` em segundo plano (não bloqueie o terminal) → http://localhost:5173.
 
-No app desktop, prefira o `preview_start` com uma configuração em `.claude/launch.json` e abra no navegador embutido.
+No app desktop, prefira o `preview_start` e abra no navegador embutido. Se ainda não existir, crie o `.claude/launch.json` com uma configuração `npm run dev` na porta 5173.
 
 ## 4. Conferir
 
