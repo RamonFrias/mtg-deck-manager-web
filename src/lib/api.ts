@@ -12,13 +12,29 @@ export interface ProblemDetails {
 export class ApiError extends Error {
   readonly status: number
   readonly problem: ProblemDetails | null
+  /** Segundos do cabeçalho Retry-After (429), ou null se a API não mandou. */
+  readonly retryAfterSeconds: number | null
 
-  constructor(status: number, problem: ProblemDetails | null) {
+  constructor(
+    status: number,
+    problem: ProblemDetails | null,
+    retryAfterSeconds: number | null = null,
+  ) {
     super(problem?.detail ?? problem?.title ?? `Erro ${status} ao chamar a API`)
     this.name = 'ApiError'
     this.status = status
     this.problem = problem
+    this.retryAfterSeconds = retryAfterSeconds
   }
+}
+
+/** Retry-After vem em segundos ("30") ou como data HTTP; devolve os segundos que faltam. */
+export function parseRetryAfter(value: string | null, now = Date.now()): number | null {
+  if (value === null) return null
+  const text = value.trim()
+  if (/^\d+$/.test(text)) return Number(text)
+  const date = Date.parse(text)
+  return Number.isNaN(date) ? null : Math.max(0, Math.ceil((date - now) / 1000))
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -31,7 +47,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as ProblemDetails | null
-    throw new ApiError(response.status, problem)
+    throw new ApiError(
+      response.status,
+      problem,
+      parseRetryAfter(response.headers.get('Retry-After')),
+    )
   }
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
