@@ -18,7 +18,8 @@ Padrão completo na skill `nova-tela`. Resumo:
 
 - `src/pages/`: uma página por rota; só busca os dados e monta.
 - `src/features/<recurso>/`: `api.ts` (chamadas e tipos do contrato), `queries.ts` (TanStack Query), `schemas.ts` (Zod), `components/`.
-- `src/components/`: componentes genéricos. `src/lib/api.ts`: cliente HTTP (`api.get/post/put/delete`, `ApiError` com ProblemDetails).
+- `src/components/`: componentes genéricos (`TextField`, `Button`, `FormAlert`). `src/lib/api.ts`: cliente HTTP (`api.get/post/put/delete`, `ApiError` com ProblemDetails e `retryAfterSeconds`).
+- `src/lib/errors.ts`: `applyApiError` leva `errors.<campo>` da API para o `setError` do formulário; 429, 5xx e falha de rede viram mensagem geral amigável.
 - Alias `@/` aponta para `src/`.
 
 Tipos, schemas e chamadas da API ficam fora dos componentes: se o app mobile usar React Native, eles podem virar um pacote compartilhado.
@@ -40,6 +41,8 @@ O front repete limites só para dar feedback rápido; quem decide é a API, e o 
 - Front e API na mesma origem: proxy do Vite em dev, proxy reverso em produção. Por isso as chamadas usam `/api/...` relativo.
 - Variável `VITE_*` vai para o bundle e qualquer um lê: nunca ponha segredo nela.
 - Nada de `dangerouslySetInnerHTML` com conteúdo de usuário.
+- Sessão no front = `useCurrentUser()` (query `['auth', 'me']`; `null` = deslogado, porque o 401 do `/me` não é erro). Login, cadastro e logout atualizam essa query; o logout também tira do cache o resto do que foi buscado com a sessão.
+- Rotas que exigem login ficam dentro do `RequireAuth` em `router.tsx`, que manda para `/entrar?voltar=<caminho>`. Todo `?voltar=` passa por `safeReturnPath` (só caminho interno; `//`, barra invertida, caractere de controle e URL absoluta caem no início) para não virar open redirect.
 
 ## Comandos
 

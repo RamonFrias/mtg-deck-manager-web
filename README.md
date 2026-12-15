@@ -56,7 +56,7 @@ Abra http://localhost:5173. O Vite repassa as chamadas `/api` para a API, então
 ## Roadmap
 
 - [x] Fundação: app React, CI
-- [ ] Telas de cadastro, login e logout
+- [x] Telas de cadastro, login e logout
 - [ ] Decks: lista, edição e visualização, com contadores por formato e autocomplete de cartas
 - [ ] Comunidade: ver os decks públicos de outros jogadores
 - [ ] Importar e exportar lista no formato do MTG Arena
