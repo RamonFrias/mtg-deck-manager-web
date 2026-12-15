@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { loginSchema, registerSchema } from '@/features/auth/schemas'
+import {
+  confirmEmailSchema,
+  loginSchema,
+  onlyCodeDigits,
+  registerSchema,
+} from '@/features/auth/schemas'
 
 const valid = { userName: 'Jace', email: 'jace@exemplo.com', password: 'Senha#123' }
 
@@ -77,5 +82,31 @@ describe('loginSchema', () => {
       'Informe o nome de usuário.',
       'Informe a senha.',
     ])
+  })
+})
+
+describe('confirmEmailSchema', () => {
+  it('aceita 6 números e tira os espaços das pontas', () => {
+    expect(confirmEmailSchema.parse({ userName: ' Jace ', code: ' 012345 ' })).toEqual({
+      userName: 'Jace',
+      code: '012345',
+    })
+  })
+
+  it.each([
+    ['vazio', '', 'Informe o código.'],
+    ['curto', '12345', 'O código tem 6 números. Confira no seu e-mail.'],
+    ['longo', '1234567', 'O código tem 6 números. Confira no seu e-mail.'],
+    ['com letra', '12345a', 'O código tem 6 números. Confira no seu e-mail.'],
+  ])('recusa código %s', (_, code, message) => {
+    expect(messagesOf(confirmEmailSchema.safeParse({ userName: 'Jace', code }))).toEqual([message])
+  })
+})
+
+describe('onlyCodeDigits', () => {
+  it('deixa só os números, até 6', () => {
+    expect(onlyCodeDigits('123 456')).toBe('123456')
+    expect(onlyCodeDigits('a1b2-c3')).toBe('123')
+    expect(onlyCodeDigits('12345678')).toBe('123456')
   })
 })

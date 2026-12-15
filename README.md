@@ -77,13 +77,15 @@ docker run --rm -p 127.0.0.1:8080:8080 mtgdecks-web   # http://localhost:8080 (s
 - [x] Decks: lista, edição e visualização, com contadores por formato e autocomplete de cartas
 - [x] Comunidade: ver os decks públicos de outros jogadores, com filtros por formato, cor, nome e dono
 - [x] Importar e exportar lista no formato do MTG Arena
+- [x] Confirmação do e-mail com código de 6 números antes de entrar
 
-As telas de decks, comunidade e importar/exportar dependem das rotas de decks da API (ainda em PR lá).
+As telas de decks, comunidade e importar/exportar dependem das rotas de decks da API (ainda em PR lá). A confirmação do e-mail depende das rotas `/api/auth/confirm-email` da API.
 
 ### Telas
 
 | Rota                | O que tem                                                                   | Login |
 | ------------------- | --------------------------------------------------------------------------- | ----- |
+| `/confirmar-email`  | código de 6 números enviado ao e-mail; reenviar a cada 60 s                 | não   |
 | `/comunidade`       | decks públicos, filtros na URL e paginação                                  | não   |
 | `/decks/:id`        | deck por zona, avisos, exportar para o Arena; editar/excluir só para o dono | não   |
 | `/decks`            | meus decks                                                                  | sim   |

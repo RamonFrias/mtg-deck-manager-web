@@ -1,11 +1,12 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { ConfirmEmailPage } from '@/pages/ConfirmEmailPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { jsonResponse, mockApi, sentBody } from '@/test/fetch'
 import { renderRoutes } from '@/test/render'
 
-const user = { id: '1', userName: 'Jace', email: 'jace@exemplo.com' }
+const user = { id: '1', userName: 'Jace', email: 'jace@exemplo.com', emailConfirmed: true }
 const loginFailed =
   'Nome de usuário ou senha inválidos. Depois de 5 tentativas erradas, a conta fica bloqueada por 5 minutos.'
 
@@ -13,6 +14,7 @@ function renderLogin(route = '/entrar') {
   return renderRoutes(
     [
       { path: '/entrar', element: <LoginPage /> },
+      { path: '/confirmar-email', element: <ConfirmEmailPage /> },
       { path: '/', element: <p>Início</p> },
       { path: '/decks', element: <p>Meus decks</p> },
     ],
@@ -155,6 +157,47 @@ describe('LoginPage', () => {
 
     expect(await screen.findByText('Início')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('e-mail não confirmado (403) leva para a confirmação, oferecendo reenviar o código', async () => {
+    mockApi({
+      'GET /api/auth/me': () => jsonResponse(401),
+      'POST /api/auth/login': () =>
+        jsonResponse(403, {
+          status: 403,
+          title: 'Confirme seu e-mail para entrar.',
+          code: 'email_not_confirmed',
+        }),
+    })
+    const { router } = renderLogin('/entrar?voltar=%2Fdecks')
+
+    await fillAndSubmit('  Jace  ')
+
+    expect(await screen.findByRole('heading', { name: 'Confirmar e-mail' })).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Sua conta ainda não foi confirmada. Digite o código que enviamos para o seu e-mail ou peça um novo.',
+      ),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/confirmar-email')
+    expect(router.state.location.search).toBe('?voltar=%2Fdecks')
+    expect(router.state.location.state).toEqual({ userName: 'Jace', reason: 'login' })
+    expect(screen.getByRole('button', { name: 'Reenviar código' })).not.toHaveAttribute(
+      'aria-disabled',
+    )
+  })
+
+  it('outro 403 (sem o código de e-mail não confirmado) fica no login com o alerta', async () => {
+    mockApi({
+      'GET /api/auth/me': () => jsonResponse(401),
+      'POST /api/auth/login': () => jsonResponse(403, { status: 403, title: 'Acesso negado.' }),
+    })
+    const { router } = renderLogin()
+
+    await fillAndSubmit()
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Acesso negado.'))
+    expect(router.state.location.pathname).toBe('/entrar')
   })
 
   it('quem já está logado vai direto para o destino', async () => {

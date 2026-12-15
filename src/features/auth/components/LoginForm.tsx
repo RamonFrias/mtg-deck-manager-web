@@ -4,14 +4,20 @@ import { useForm } from 'react-hook-form'
 import { Button } from '@/components/Button'
 import { FormAlert } from '@/components/FormAlert'
 import { TextField } from '@/components/TextField'
-import type { User } from '@/features/auth/api'
+import { isEmailNotConfirmed, type User } from '@/features/auth/api'
 import { useLogin } from '@/features/auth/queries'
 import { loginSchema, type LoginValues } from '@/features/auth/schemas'
 import { NO_ALERT, applyApiError, type AlertState } from '@/lib/errors'
 
 const FIELDS = ['userName', 'password'] as const
 
-export function LoginForm({ onSuccess }: { onSuccess: (user: User) => void }) {
+interface LoginFormProps {
+  onSuccess: (user: User) => void
+  /** Senha certa, mas o e-mail ainda não foi confirmado (403 `email_not_confirmed`). */
+  onEmailNotConfirmed: (userName: string) => void
+}
+
+export function LoginForm({ onSuccess, onEmailNotConfirmed }: LoginFormProps) {
   const login = useLogin()
   const {
     register,
@@ -29,6 +35,10 @@ export function LoginForm({ onSuccess }: { onSuccess: (user: User) => void }) {
     try {
       onSuccess(await login.mutateAsync(values))
     } catch (error) {
+      if (isEmailNotConfirmed(error)) {
+        onEmailNotConfirmed(values.userName)
+        return
+      }
       // 401 vem com um texto único (não diz se o usuário existe nem se a conta bloqueou): mostra como veio.
       const { message, fieldFocused } = applyApiError(error, setError, FIELDS)
       setAlert({ message, focus: !fieldFocused })

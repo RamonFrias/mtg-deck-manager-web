@@ -54,3 +54,30 @@ export const registerSchema = z.object({
 
 export type LoginValues = z.infer<typeof loginSchema>
 export type RegisterValues = z.infer<typeof registerSchema>
+
+/** O código de confirmação do e-mail tem 6 números (contrato da API). */
+export const CONFIRMATION_CODE_LENGTH = 6
+const CONFIRMATION_CODE_PATTERN = new RegExp(`^[0-9]{${CONFIRMATION_CODE_LENGTH}}$`)
+
+/** Só os números do que foi digitado ou colado ("123 456" vira "123456"), até o tamanho do código. */
+export function onlyCodeDigits(value: string): string {
+  return value.replace(/[^0-9]/g, '').slice(0, CONFIRMATION_CODE_LENGTH)
+}
+
+export const confirmEmailSchema = z.object({
+  userName,
+  code: z
+    .string()
+    .trim()
+    .min(1, 'Informe o código.')
+    .pipe(
+      z
+        .string()
+        .regex(
+          CONFIRMATION_CODE_PATTERN,
+          `O código tem ${CONFIRMATION_CODE_LENGTH} números. Confira no seu e-mail.`,
+        ),
+    ),
+})
+
+export type ConfirmEmailValues = z.infer<typeof confirmEmailSchema>
