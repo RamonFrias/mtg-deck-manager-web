@@ -16,7 +16,10 @@ function renderLayout(route = '/') {
         children: [
           { path: '/', element: <p>Início</p> },
           { path: '/entrar', element: <p>Tela de login</p> },
-          { element: <RequireAuth />, children: [{ path: '/decks', element: <p>Meus decks</p> }] },
+          {
+            element: <RequireAuth />,
+            children: [{ path: '/decks', element: <p>Lista dos meus decks</p> }],
+          },
         ],
       },
     ],
@@ -53,6 +56,26 @@ describe('AppLayout', () => {
       'href',
       '/cadastro',
     )
+    expect(within(nav).getByRole('link', { name: 'Comunidade' })).toHaveAttribute(
+      'href',
+      '/comunidade',
+    )
+    expect(within(nav).queryByRole('link', { name: 'Meus decks' })).not.toBeInTheDocument()
+  })
+
+  it('logado, mostra os links de Comunidade e Meus decks', async () => {
+    mockSession()
+    renderLayout('/')
+
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    expect(await within(nav).findByRole('link', { name: 'Meus decks' })).toHaveAttribute(
+      'href',
+      '/decks',
+    )
+    expect(within(nav).getByRole('link', { name: 'Comunidade' })).toHaveAttribute(
+      'href',
+      '/comunidade',
+    )
   })
 
   it('logado, mostra o nome e sai da conta voltando para o início', async () => {
@@ -77,7 +100,7 @@ describe('AppLayout', () => {
     const visited: string[] = []
     router.subscribe((state) => visited.push(state.location.pathname))
 
-    expect(await screen.findByText('Meus decks')).toBeInTheDocument()
+    expect(await screen.findByText('Lista dos meus decks')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
 
     expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument()
