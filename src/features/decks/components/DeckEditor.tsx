@@ -123,20 +123,27 @@ export function DeckEditor({
     const index = getValues('cards').findIndex(
       (card) => card.name.toLowerCase() === key && card.zone === targetZone,
     )
+    let total = quantity
     if (index >= 0) {
       const current = getValues(`cards.${index}.quantity`)
-      setValue(`cards.${index}.quantity`, (Number.isFinite(current) ? current : 0) + quantity, {
+      total = (Number.isFinite(current) ? current : 0) + quantity
+      // Passou do limite técnico: o erro aparece na linha já, não só ao salvar.
+      setValue(`cards.${index}.quantity`, total, {
         shouldDirty: true,
-        shouldValidate: isSubmitted,
+        shouldValidate: isSubmitted || total > MAX_QUANTITY,
       })
     } else {
       append({ name, quantity, zone: targetZone }, { shouldFocus: false })
     }
     const zone = ZONE_LABELS[targetZone]
-    setAnnouncement(
+    const added =
       quantity === 1
         ? `${name} adicionada em ${zone}.`
-        : `${quantity} cópias de ${name} adicionadas em ${zone}.`,
+        : `${quantity} cópias de ${name} adicionadas em ${zone}.`
+    setAnnouncement(
+      total > MAX_QUANTITY
+        ? `${added} A linha ficou com ${total}; o máximo é ${MAX_QUANTITY}.`
+        : added,
     )
     // Pronta para a próxima carta: 1 cópia e o foco na busca.
     setAddQuantity('1')
@@ -290,7 +297,6 @@ export function DeckEditor({
               const copyProblem = copies.get(name.trim().toLowerCase())
               const ids = {
                 name: `${field.id}-nome-erro`,
-                quantityInput: `${field.id}-quantidade`,
                 quantity: `${field.id}-quantidade-erro`,
                 zone: `${field.id}-zona-erro`,
                 copies: `${field.id}-copias`,
@@ -322,12 +328,14 @@ export function DeckEditor({
                       {...register(`cards.${index}.name`)}
                     />
                     <div className="flex items-center gap-1">
-                      <label
-                        htmlFor={ids.quantityInput}
+                      {/* Rótulo visual: o nome acessível do campo ("Quantidade de X", no aria-label) começa
+                          com esse texto (WCAG 2.5.3) e diz de qual carta é. */}
+                      <span
+                        aria-hidden="true"
                         className="pr-1 text-sm text-slate-600 dark:text-slate-400"
                       >
-                        Qtd.
-                      </label>
+                        Quantidade
+                      </span>
                       {/* Os botões − e + são para mouse e toque (no celular o campo não tem setas). Pelo
                           teclado, as setas no campo já sobem e descem; por isso ficam fora do Tab. */}
                       <Button
@@ -342,7 +350,6 @@ export function DeckEditor({
                         −
                       </Button>
                       <input
-                        id={ids.quantityInput}
                         type="number"
                         inputMode="numeric"
                         min={1}

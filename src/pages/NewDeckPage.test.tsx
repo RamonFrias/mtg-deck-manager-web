@@ -368,6 +368,33 @@ describe('NewDeckPage (quantidade ao adicionar carta)', () => {
     expect(body).toMatchObject({ cards: [{ name: 'Lightning Bolt', quantity: 6, zone: 'main' }] })
   })
 
+  it('soma que passa de 250 mostra o erro na linha na hora', async () => {
+    mockEditorApi()
+    renderEditor()
+    const events = userEvent.setup()
+    await fillBasics(events, 'casual')
+
+    const quantity = screen.getByLabelText('Quantidade')
+    await events.clear(quantity)
+    await events.type(quantity, '250')
+    await addCardWithKeyboard(events, 'bolt', 'Lightning Bolt')
+    const row = screen.getByLabelText('Quantidade de Lightning Bolt')
+    expect(row).not.toHaveAttribute('aria-invalid')
+
+    await events.clear(quantity)
+    await events.type(quantity, '5')
+    await addCardWithKeyboard(events, 'bolt', 'Lightning Bolt')
+
+    expect(row).toHaveValue(255)
+    await waitFor(() => expect(row).toHaveAttribute('aria-invalid', 'true'))
+    expect(row).toHaveAccessibleDescription('A quantidade vai de 1 a 250.')
+    expect(
+      screen.getByText(
+        '5 cópias de Lightning Bolt adicionadas em Deck. A linha ficou com 255; o máximo é 250.',
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('mostra o limite de cópias do formato ao lado da quantidade', async () => {
     mockEditorApi()
     renderEditor()
