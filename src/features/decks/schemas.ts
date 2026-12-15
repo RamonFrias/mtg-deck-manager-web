@@ -22,13 +22,16 @@ const deckName = z
     `O nome do deck pode ter no máximo ${DECK_NAME_MAX_LENGTH} caracteres.`,
   )
 
+/** Quantidade de uma linha de carta; vale também para o campo "Quantidade" de quem adiciona a carta. */
+export const cardQuantitySchema = z
+  .number({ error: 'Informe a quantidade.' })
+  .int('A quantidade precisa ser um número inteiro.')
+  .min(1, `A quantidade vai de 1 a ${MAX_QUANTITY}.`)
+  .max(MAX_QUANTITY, `A quantidade vai de 1 a ${MAX_QUANTITY}.`)
+
 const deckCard = z.object({
   name: z.string().trim().min(1, 'Informe o nome da carta.'),
-  quantity: z
-    .number({ error: 'Informe a quantidade.' })
-    .int('A quantidade precisa ser um número inteiro.')
-    .min(1, `A quantidade vai de 1 a ${MAX_QUANTITY}.`)
-    .max(MAX_QUANTITY, `A quantidade vai de 1 a ${MAX_QUANTITY}.`),
+  quantity: cardQuantitySchema,
   zone: z.enum(DECK_ZONES),
 })
 

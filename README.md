@@ -87,7 +87,7 @@ As telas de decks, comunidade e importar/exportar dependem das rotas de decks da
 | `/comunidade`       | decks públicos, filtros na URL e paginação                                  | não   |
 | `/decks/:id`        | deck por zona, avisos, exportar para o Arena; editar/excluir só para o dono | não   |
 | `/decks`            | meus decks                                                                  | sim   |
-| `/decks/novo`       | editor com autocomplete de cartas e contadores do formato                   | sim   |
+| `/decks/novo`       | editor com autocomplete, quantidade ao adicionar e contadores do formato    | sim   |
 | `/decks/:id/editar` | o mesmo editor                                                              | sim   |
 | `/decks/importar`   | colar a lista do MTG Arena                                                  | sim   |
 
