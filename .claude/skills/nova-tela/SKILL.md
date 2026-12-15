@@ -29,10 +29,10 @@ src/
 3. **Formulário:**
    - `useForm` com `zodResolver(schema)`;
    - as mensagens de erro do Zod em português;
-   - erros 400/422 da API (`ApiError.problem.errors`) mostrados nos campos certos com `setError`.
+   - erros 400/409/422 da API (`ApiError.problem.errors`) mostrados nos campos certos com `applyApiError` de `@/lib/errors` (usa o `setError`); o que não é de um campo (401, 429, 5xx, rede) vai para o `FormAlert`.
 4. **Página** em `pages/`. Ela só monta: busca os dados com os hooks e passa para os componentes.
-5. **Rota** em `router.tsx`. Rotas que exigem login ficam dentro do layout protegido (redireciona para `/login`).
-6. **Teste** com Vitest + Testing Library (`renderWithProviders` de `@/test/render`). Mocke o `fetch` e teste o que o usuário vê e faz (texto, clique, envio), não detalhes internos.
+5. **Rota** em `router.tsx`. Rotas que exigem login ficam dentro do `RequireAuth` (redireciona para `/entrar?voltar=<caminho>`).
+6. **Teste** com Vitest + Testing Library (`renderWithProviders` ou, para testar redirecionamento, `renderRoutes`, de `@/test/render`). Mocke o `fetch` com `mockApi` de `@/test/fetch` e teste o que o usuário vê e faz (texto, clique, envio), não detalhes internos.
 
 ## Visual e acessibilidade
 
