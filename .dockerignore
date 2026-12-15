@@ -1,0 +1,16 @@
+# A imagem só precisa do código do app e da configuração de build.
+node_modules
+dist
+coverage
+.git
+.github
+.claude
+.vscode
+.idea
+docs
+*.md
+*.log
+
+# Segredos nunca entram na imagem.
+.env
+.env.*
