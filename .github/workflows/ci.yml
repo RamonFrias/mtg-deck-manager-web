@@ -32,6 +32,17 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Só garante que a imagem do deploy continua buildando. Nada é publicado em registry.
+  docker:
+    name: Imagem Docker (build, sem push)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Imagem do web
+        run: docker build -t mtgdecks-web:ci .
+
   hooks:
     name: Hooks do Claude Code
     runs-on: ubuntu-latest
