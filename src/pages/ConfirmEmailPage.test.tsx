@@ -130,7 +130,6 @@ describe('ConfirmEmailPage', () => {
     const code = await screen.findByLabelText('Código')
     expect(code).toHaveAttribute('inputmode', 'numeric')
     expect(code).toHaveAttribute('autocomplete', 'one-time-code')
-    expect(code).toHaveAttribute('maxlength', '6')
 
     await events.type(code, '12a 3')
     expect(code).toHaveValue('123')
@@ -144,6 +143,15 @@ describe('ConfirmEmailPage', () => {
 
     await events.type(code, '4567')
     expect(code).toHaveValue('123456')
+
+    // Colado com espaço ou traço: fica só com os 6 números.
+    await events.clear(code)
+    await events.click(code)
+    await events.paste('123 456')
+    expect(code).toHaveValue('123456')
+    await events.clear(code)
+    await events.paste('987-654')
+    expect(code).toHaveValue('987654')
   })
 
   it('reenvia o código, avisa sem dizer se a conta existe e espera 60 s para pedir de novo', async () => {

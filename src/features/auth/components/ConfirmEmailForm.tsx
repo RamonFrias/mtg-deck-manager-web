@@ -112,13 +112,13 @@ export function ConfirmEmailForm({
         inputMode="numeric"
         autoComplete="one-time-code"
         pattern="[0-9]*"
-        maxLength={CONFIRMATION_CODE_LENGTH}
         spellCheck={false}
         error={errors.code?.message}
         className="font-mono tracking-widest"
         {...codeField}
         onChange={(event) => {
-          // Só números: letra e espaço (de um código colado) somem enquanto digita.
+          // Só números, até 6: letra, espaço e traço (de um código colado) somem enquanto digita. Sem
+          // maxLength no input, senão o navegador cortaria "123 456" colado antes de limpar.
           event.target.value = onlyCodeDigits(event.target.value)
           return codeField.onChange(event)
         }}
