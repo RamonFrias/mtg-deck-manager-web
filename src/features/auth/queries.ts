@@ -1,0 +1,49 @@
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { authApi, type User } from '@/features/auth/api'
+
+export const currentUserKey = ['auth', 'me'] as const
+
+/** Sessão atual: o usuário logado, ou null quando não há sessão. */
+export function useCurrentUser() {
+  return useQuery({ queryKey: currentUserKey, queryFn: authApi.me })
+}
+
+// Mostra o novo estado na hora (sem piscar o "deslogado") e confirma com a API em seguida.
+function setSession(client: QueryClient, user: User | null) {
+  client.setQueryData(currentUserKey, user)
+  return client.invalidateQueries({ queryKey: currentUserKey })
+}
+
+export function useLogin() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: authApi.login,
+    onSuccess: (user) => setSession(client, user),
+  })
+}
+
+export function useRegister() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: authApi.register,
+    onSuccess: (user) => setSession(client, user),
+  })
+}
+
+/**
+ * `leave` sai da tela atual ANTES de a sessão virar null: senão uma rota protegida ainda montada vê o
+ * "deslogado", o RequireAuth manda para /entrar?voltar=... e essa entrada fica no histórico (o Voltar do
+ * navegador cairia no login).
+ */
+export function useLogout(leave?: () => void | Promise<void>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: authApi.logout,
+    onSuccess: async () => {
+      await leave?.()
+      // Tira do cache o que foi buscado com a sessão anterior (decks privados, por exemplo).
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== currentUserKey[0] })
+      return setSession(client, null)
+    },
+  })
+}
