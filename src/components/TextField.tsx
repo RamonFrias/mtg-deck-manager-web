@@ -1,4 +1,5 @@
 import { useId, type ComponentPropsWithRef } from 'react'
+import { FIELD_CLASSES, FIELD_ERROR_CLASSES, describedByIds } from '@/components/fieldClasses'
 import { cn } from '@/lib/utils'
 
 interface TextFieldProps extends ComponentPropsWithRef<'input'> {
@@ -12,9 +13,7 @@ interface TextFieldProps extends ComponentPropsWithRef<'input'> {
 export function TextField({ label, hint, error, id, className, ...props }: TextFieldProps) {
   const generatedId = useId()
   const inputId = id ?? generatedId
-  const hintId = hint ? `${inputId}-ajuda` : undefined
-  const errorId = error ? `${inputId}-erro` : undefined
-  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
+  const { hintId, errorId, describedBy } = describedByIds(inputId, hint, error)
 
   return (
     <div className="space-y-1">
@@ -26,13 +25,7 @@ export function TextField({ label, hint, error, id, className, ...props }: TextF
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={cn(
-          'block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base',
-          'focus:border-blue-600 focus:ring-2 focus:ring-blue-600/30 focus:outline-none',
-          'dark:border-slate-700 dark:bg-slate-900',
-          error && 'border-red-600 dark:border-red-500',
-          className,
-        )}
+        className={cn(FIELD_CLASSES, error && FIELD_ERROR_CLASSES, className)}
       />
       {hint && (
         <p id={hintId} className="text-sm text-slate-600 dark:text-slate-400">
