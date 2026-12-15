@@ -34,9 +34,15 @@ export interface AppliedApiError {
   fieldFocused: boolean
 }
 
+/** Chave de erro da API no caminho do React Hook Form: "cards[2].name" vira "cards.2.name". */
+export function toFieldPath(key: string): string {
+  return key.replace(/\[(\d+)\]/g, '.$1')
+}
+
 /**
  * Leva o erro da API para o formulário: `errors.<campo>` dos campos conhecidos vai para o campo (setError, com
- * foco no primeiro, na ordem de `fields`) e o resto vira mensagem geral.
+ * foco no primeiro, na ordem de `fields`) e o resto vira mensagem geral. Campos de lista vêm como
+ * "cards[2].name" e casam com "cards.2.name".
  */
 export function applyApiError<T extends FieldValues>(
   error: unknown,
@@ -49,7 +55,10 @@ export function applyApiError<T extends FieldValues>(
     return { message: errorMessage(error), fieldFocused: false }
   }
 
-  const fieldOf = (key: string) => fields.find((field) => field.toLowerCase() === key.toLowerCase())
+  const fieldOf = (key: string) => {
+    const path = toFieldPath(key).toLowerCase()
+    return fields.find((field) => field.toLowerCase() === path)
+  }
   let fieldFocused = false
   for (const field of fields) {
     const messages = Object.entries(errors).find(([key]) => fieldOf(key) === field)?.[1] ?? []
