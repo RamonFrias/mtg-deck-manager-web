@@ -1,6 +1,6 @@
 # MTG Deck Manager · Web
 
-Front web do MTG Deck Manager: cadastre seus decks de Magic: The Gathering, lembre o que tem em cada um e, em breve, compartilhe com a sua comunidade.
+Front web do MTG Deck Manager: cadastre seus decks de Magic: The Gathering, lembre o que tem em cada um e compartilhe com a sua comunidade.
 
 A API fica em outro repositório, o [mtg-deck-manager-api](https://github.com/RamonFrias/mtg-deck-manager-api). Os dois são separados para que o web e um futuro app mobile consumam a mesma API.
 
@@ -57,9 +57,22 @@ Abra http://localhost:5173. O Vite repassa as chamadas `/api` para a API, então
 
 - [x] Fundação: app React, CI
 - [x] Telas de cadastro, login e logout
-- [ ] Decks: lista, edição e visualização, com contadores por formato e autocomplete de cartas
-- [ ] Comunidade: ver os decks públicos de outros jogadores
-- [ ] Importar e exportar lista no formato do MTG Arena
+- [x] Decks: lista, edição e visualização, com contadores por formato e autocomplete de cartas
+- [x] Comunidade: ver os decks públicos de outros jogadores, com filtros por formato, cor, nome e dono
+- [x] Importar e exportar lista no formato do MTG Arena
+
+As telas de decks, comunidade e importar/exportar dependem das rotas de decks da API (ainda em PR lá).
+
+### Telas
+
+| Rota                | O que tem                                                                   | Login |
+| ------------------- | --------------------------------------------------------------------------- | ----- |
+| `/comunidade`       | decks públicos, filtros na URL e paginação                                  | não   |
+| `/decks/:id`        | deck por zona, avisos, exportar para o Arena; editar/excluir só para o dono | não   |
+| `/decks`            | meus decks                                                                  | sim   |
+| `/decks/novo`       | editor com autocomplete de cartas e contadores do formato                   | sim   |
+| `/decks/:id/editar` | o mesmo editor                                                              | sim   |
+| `/decks/importar`   | colar a lista do MTG Arena                                                  | sim   |
 
 ## Contribuindo
 

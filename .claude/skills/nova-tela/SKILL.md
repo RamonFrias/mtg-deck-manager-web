@@ -31,8 +31,8 @@ src/
    - as mensagens de erro do Zod em português;
    - erros 400/409/422 da API (`ApiError.problem.errors`) mostrados nos campos certos com `applyApiError` de `@/lib/errors` (usa o `setError`); o que não é de um campo (401, 429, 5xx, rede) vai para o `FormAlert`.
 4. **Página** em `pages/`. Ela só monta: busca os dados com os hooks e passa para os componentes.
-5. **Rota** em `router.tsx`. Rotas que exigem login ficam dentro do `RequireAuth` (redireciona para `/entrar?voltar=<caminho>`).
-6. **Teste** com Vitest + Testing Library (`renderWithProviders` ou, para testar redirecionamento, `renderRoutes`, de `@/test/render`). Mocke o `fetch` com `mockApi` de `@/test/fetch` e teste o que o usuário vê e faz (texto, clique, envio), não detalhes internos.
+5. **Rota** em `router.tsx`, carregada sob demanda: `lazy: () => import('@/pages/XPage').then((m) => ({ Component: m.XPage }))`. Rotas que exigem login ficam dentro do `RequireAuth` (redireciona para `/entrar?voltar=<caminho>`).
+6. **Teste** com Vitest + Testing Library (`renderWithProviders` ou, para testar redirecionamento, `renderRoutes`, de `@/test/render`). Mocke o `fetch` com `mockApi` de `@/test/fetch` (rota com query string casa pelo caminho; o handler recebe a `URL` para conferir os parâmetros) e teste o que o usuário vê e faz (texto, clique, envio), não detalhes internos.
 
 ## Visual e acessibilidade
 
