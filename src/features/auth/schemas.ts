@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { countCharacters } from '@/lib/utils'
 
 // Repetem as regras de conta da API (AccountRules, ADRs 0007 e 0008 de lá) só para dar feedback rápido.
 // Quem decide é a API: os erros dela sempre chegam aos campos. A regra de caracteres invisíveis do nome
@@ -8,11 +9,6 @@ export const USER_NAME_MAX_LENGTH = 50
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 128
 export const EMAIL_MAX_LENGTH = 254
-
-/** Conta caracteres como a pessoa os vê (por code point): um emoji vale 1, como na API. */
-export function countCharacters(value: string) {
-  return Array.from(value).length
-}
 
 const userName = z
   .string()

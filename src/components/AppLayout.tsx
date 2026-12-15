@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { Button } from '@/components/Button'
 import { useCurrentUser, useLogout } from '@/features/auth/queries'
 import { LOGIN_PATH, REGISTER_PATH } from '@/features/auth/redirect'
@@ -11,9 +11,12 @@ export function AppLayout() {
           aria-label="Principal"
           className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3"
         >
-          <Link to="/" className="text-lg font-semibold">
-            MTG Deck Manager
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link to="/" className="text-lg font-semibold">
+              MTG Deck Manager
+            </Link>
+            <MainLinks />
+          </div>
           <SessionMenu />
         </nav>
       </header>
@@ -21,6 +24,32 @@ export function AppLayout() {
         <Outlet />
       </main>
     </div>
+  )
+}
+
+const NAV_LINK = ({ isActive }: { isActive: boolean }) =>
+  isActive
+    ? 'font-semibold text-blue-800 underline underline-offset-4 dark:text-blue-300'
+    : 'font-medium text-slate-700 hover:underline dark:text-slate-300'
+
+/** Comunidade para todos; Meus decks só com sessão. */
+function MainLinks() {
+  const session = useCurrentUser()
+  return (
+    <ul className="flex items-center gap-4 text-sm">
+      <li>
+        <NavLink to="/comunidade" className={NAV_LINK}>
+          Comunidade
+        </NavLink>
+      </li>
+      {session.data && (
+        <li>
+          <NavLink to="/decks" end className={NAV_LINK}>
+            Meus decks
+          </NavLink>
+        </li>
+      )}
+    </ul>
   )
 }
 

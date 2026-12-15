@@ -14,11 +14,18 @@ function setSession(client: QueryClient, user: User | null) {
   return client.invalidateQueries({ queryKey: currentUserKey })
 }
 
+// Ao entrar, o que foi buscado sem sessão fica velho: um deck público visto deslogado voltava com
+// isOwner false (sem Editar/Excluir) até a próxima busca.
+function enterSession(client: QueryClient, user: User) {
+  void client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== currentUserKey[0] })
+  return setSession(client, user)
+}
+
 export function useLogin() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: authApi.login,
-    onSuccess: (user) => setSession(client, user),
+    onSuccess: (user) => enterSession(client, user),
   })
 }
 
@@ -26,7 +33,7 @@ export function useRegister() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: authApi.register,
-    onSuccess: (user) => setSession(client, user),
+    onSuccess: (user) => enterSession(client, user),
   })
 }
 

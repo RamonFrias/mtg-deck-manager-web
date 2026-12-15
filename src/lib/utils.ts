@@ -5,3 +5,8 @@ import { twMerge } from 'tailwind-merge'
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
+
+/** Conta caracteres como a pessoa os vê (por code point): um emoji vale 1, como na API. */
+export function countCharacters(value: string) {
+  return Array.from(value).length
+}

@@ -18,8 +18,9 @@ Padrão completo na skill `nova-tela`. Resumo:
 
 - `src/pages/`: uma página por rota; só busca os dados e monta.
 - `src/features/<recurso>/`: `api.ts` (chamadas e tipos do contrato), `queries.ts` (TanStack Query), `schemas.ts` (Zod), `components/`.
-- `src/components/`: componentes genéricos (`TextField`, `Button`, `FormAlert`). `src/lib/api.ts`: cliente HTTP (`api.get/post/put/delete`, `ApiError` com ProblemDetails e `retryAfterSeconds`).
-- `src/lib/errors.ts`: `applyApiError` leva `errors.<campo>` da API para o `setError` do formulário; 429, 5xx e falha de rede viram mensagem geral amigável.
+- `src/components/`: componentes genéricos (`TextField`, `SelectField`, `TextAreaField`, `CheckboxField`, `Button`, `ButtonLink`, `FormAlert`, `ConfirmDialog`). `src/lib/api.ts`: cliente HTTP (`api.get/getText/post/put/delete`, `signal` para cancelar, `ApiError` com ProblemDetails, extensões como `ruleErrors` e `retryAfterSeconds`).
+- `src/lib/errors.ts`: `applyApiError` leva `errors.<campo>` da API para o `setError` do formulário (`cards[2].name` casa com o campo `cards.2.name`); 429, 5xx e falha de rede viram mensagem geral amigável.
+- `src/router.tsx`: toda tela nova entra com `lazy` (carregada sob demanda), para o pacote principal não passar de 500 kB.
 - Alias `@/` aponta para `src/`.
 
 Tipos, schemas e chamadas da API ficam fora dos componentes: se o app mobile usar React Native, eles podem virar um pacote compartilhado.
@@ -33,7 +34,10 @@ O front repete limites só para dar feedback rápido; quem decide é a API, e o 
 - Terrenos básicos são ilimitados em todos os formatos.
 - Passar de um máximo bloqueia o salvamento (a API responde 422); ficar abaixo do mínimo e o que depende da Scryfall só avisam.
 - Deck público ou privado; só o dono edita ou exclui.
-- Autocomplete de cartas sempre pela API, nunca direto na Scryfall.
+- Autocomplete de cartas sempre pela API, nunca direto na Scryfall (debounce de 300 ms, mínimo de 2 letras).
+- Os limites dos formatos vêm de `GET /api/formats` (`useFormats`); não escreva os números no front. As checagens do editor (`features/decks/rules.ts`) só avisam e nunca bloqueiam o salvamento: a API conhece exceções que o front não conhece. O 422 dos decks traz `ruleErrors` e `warnings` (`deckRulesProblem`).
+- Filtros da comunidade ficam na URL, com nomes em português (`/comunidade?formato=commander&cores=UR&busca=...&dono=...&pagina=2`).
+- Ação destrutiva (excluir deck) pede confirmação com `ConfirmDialog` (foco no Cancelar, Tab preso, Esc fecha).
 
 ## Sessão e segurança
 
@@ -41,7 +45,7 @@ O front repete limites só para dar feedback rápido; quem decide é a API, e o 
 - Front e API na mesma origem: proxy do Vite em dev, proxy reverso em produção. Por isso as chamadas usam `/api/...` relativo.
 - Variável `VITE_*` vai para o bundle e qualquer um lê: nunca ponha segredo nela.
 - Nada de `dangerouslySetInnerHTML` com conteúdo de usuário.
-- Sessão no front = `useCurrentUser()` (query `['auth', 'me']`; `null` = deslogado, porque o 401 do `/me` não é erro). Login, cadastro e logout atualizam essa query; o logout também tira do cache o resto do que foi buscado com a sessão.
+- Sessão no front = `useCurrentUser()` (query `['auth', 'me']`; `null` = deslogado, porque o 401 do `/me` não é erro). Login, cadastro e logout atualizam essa query; login e cadastro marcam como velho o que foi buscado sem sessão (ex.: `isOwner` de um deck), e o logout tira do cache o resto do que foi buscado com a sessão.
 - Rotas que exigem login ficam dentro do `RequireAuth` em `router.tsx`, que manda para `/entrar?voltar=<caminho>`. Todo `?voltar=` passa por `safeReturnPath` (só caminho interno; `//`, barra invertida, caractere de controle e URL absoluta caem no início) para não virar open redirect.
 
 ## Comandos
