@@ -29,12 +29,22 @@ export function useLogin() {
   })
 }
 
+/** Cadastro não entra: a conta só tem sessão depois de confirmar o e-mail (`useConfirmEmail`). */
 export function useRegister() {
+  return useMutation({ mutationFn: authApi.register })
+}
+
+/** Confirma o e-mail com o código; a API já grava o cookie, então aqui é como um login. */
+export function useConfirmEmail() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: authApi.register,
+    mutationFn: authApi.confirmEmail,
     onSuccess: (user) => enterSession(client, user),
   })
+}
+
+export function useResendConfirmation() {
+  return useMutation({ mutationFn: authApi.resendConfirmation })
 }
 
 /**

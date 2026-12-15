@@ -6,7 +6,7 @@ import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { jsonResponse, mockApi } from '@/test/fetch'
 import { renderRoutes } from '@/test/render'
 
-const user = { id: '1', userName: 'Jace', email: 'jace@exemplo.com' }
+const user = { id: '1', userName: 'Jace', email: 'jace@exemplo.com', emailConfirmed: true }
 
 function renderLayout(route = '/') {
   return renderRoutes(
