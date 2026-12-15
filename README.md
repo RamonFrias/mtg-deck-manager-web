@@ -53,6 +53,23 @@ Abra http://localhost:5173. O Vite repassa as chamadas `/api` para a API, então
 | `npm run format`    | formata com Prettier         |
 | `npm run build`     | build de produção em `dist/` |
 
+## Deploy
+
+Em produção, o web e a API ficam no mesmo domínio, atrás de um proxy reverso com HTTPS: o web em `/`, a API em `/api`. O guia completo (VPS, DNS, `.env`, migrations e backup) está na seção [Deploy do README da API](https://github.com/RamonFrias/mtg-deck-manager-api#deploy), e as decisões, no ADR 0011 de lá. O compose de produção da API builda a imagem deste repositório.
+
+A imagem (`Dockerfile`) faz `npm ci && npm run build` com Node 24 e serve o `dist/` com um Caddy sem privilégios, na porta 8080 (`Caddyfile`):
+
+- `/assets/*` (nome com hash): cache de um ano, `immutable`;
+- `index.html` e o resto: `no-cache`, para uma versão nova aparecer assim que publicada;
+- rota do React Router que não é arquivo devolve o `index.html`.
+
+HTTPS, compressão e cabeçalhos de segurança ficam no proxy da frente. Para testar a imagem sozinha:
+
+```bash
+docker build -t mtgdecks-web .
+docker run --rm -p 127.0.0.1:8080:8080 mtgdecks-web   # http://localhost:8080 (sem a API)
+```
+
 ## Roadmap
 
 - [x] Fundação: app React, CI
