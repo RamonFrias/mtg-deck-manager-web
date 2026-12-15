@@ -141,6 +141,19 @@ export function copyProblems(
   return problems
 }
 
+/**
+ * Dica do limite de cópias do formato para quem vai adicionar carta (ex.: "Até 4 cópias; terrenos básicos
+ * sem limite."). Sem formato escolhido, null.
+ */
+export function copyLimitHint(rules: FormatRules | undefined): string | null {
+  if (!rules) return null
+  const maxCopies = rules.maxCopies
+  if (maxCopies === null) return 'Sem limite de cópias.'
+  if (rules.singleton) return '1 cópia por carta; terrenos básicos sem limite.'
+  const copies = maxCopies === 1 ? '1 cópia' : `${maxCopies} cópias`
+  return `Até ${copies}; terrenos básicos sem limite.`
+}
+
 /** Nome do formato para mostrar ("Limitado (Draft/Sealed)"); sem a lista de formatos, o valor da API. */
 export function formatName(formats: readonly FormatRules[] | undefined, format: string) {
   return formats?.find((rules) => rules.format === format)?.name ?? format
