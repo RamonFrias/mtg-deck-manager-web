@@ -11,8 +11,11 @@ export const AUTOCOMPLETE_DEBOUNCE_MS = 300
 
 interface CardSearchProps {
   label: string
-  /** Carta escolhida (nome oficial, como a API devolveu). */
-  onSelect: (name: string) => void
+  /**
+   * Carta escolhida (nome oficial, como a API devolveu). Devolver `false` recusa a escolha (ex.: quantidade
+   * inválida): o texto fica no campo para tentar de novo.
+   */
+  onSelect: (name: string) => boolean | void
   hint?: string
   ref?: Ref<HTMLInputElement>
 }
@@ -60,8 +63,8 @@ export function CardSearch({ label, onSelect, hint, ref }: CardSearchProps) {
   }
 
   function choose(name: string) {
-    onSelect(name)
-    setText('')
+    const accepted = onSelect(name) !== false
+    if (accepted) setText('')
     setOpen(false)
     setActive(-1)
   }

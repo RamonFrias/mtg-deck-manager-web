@@ -36,6 +36,7 @@ O front repete limites só para dar feedback rápido; quem decide é a API, e o 
 - Deck público ou privado; só o dono edita ou exclui.
 - Autocomplete de cartas sempre pela API, nunca direto na Scryfall (debounce de 300 ms, mínimo de 2 letras).
 - Os limites dos formatos vêm de `GET /api/formats` (`useFormats`); não escreva os números no front. As checagens do editor (`features/decks/rules.ts`) só avisam e nunca bloqueiam o salvamento: a API conhece exceções que o front não conhece. O 422 dos decks traz `ruleErrors` e `warnings` (`deckRulesProblem`).
+- No editor, a carta entra com a quantidade do campo "Quantidade" (1 a 250, volta para 1 depois de adicionar); a mesma carta na mesma zona soma na linha. A dica ao lado vem de `copyLimitHint` (`rules.ts`), a partir de `/api/formats`.
 - Filtros da comunidade ficam na URL, com nomes em português (`/comunidade?formato=commander&cores=UR&busca=...&dono=...&pagina=2`).
 - Ação destrutiva (excluir deck) pede confirmação com `ConfirmDialog` (foco no Cancelar, Tab preso, Esc fecha).
 

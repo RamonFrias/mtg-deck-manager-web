@@ -17,11 +17,13 @@ import {
   type DeckZone,
   type FormatRules,
 } from '@/features/decks/api'
+import { AddQuantityField } from '@/features/decks/components/AddQuantityField'
 import { CardSearch } from '@/features/decks/components/CardSearch'
 import { DeckRuleErrors } from '@/features/decks/components/DeckIssues'
 import {
   ZONE_LABELS,
   allowedZones,
+  copyLimitHint,
   copyProblems,
   countZones,
   zoneCounters,
@@ -29,6 +31,7 @@ import {
 import {
   DECK_NAME_MAX_LENGTH,
   MAX_QUANTITY,
+  cardQuantitySchema,
   deckSchema,
   type DeckFormInput,
   type DeckFormValues,
@@ -77,7 +80,7 @@ export function DeckEditor({
     setError,
     setValue,
     getValues,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isSubmitted },
   } = useForm<DeckFormInput, unknown, DeckFormValues>({
     resolver: zodResolver(deckSchema),
     defaultValues,
@@ -89,7 +92,10 @@ export function DeckEditor({
   const [rulesProblem, setRulesProblem] = useState<DeckRulesProblem | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const [addZone, setAddZone] = useState<DeckZone>('main')
+  const [addQuantity, setAddQuantity] = useState('1')
+  const [addQuantityError, setAddQuantityError] = useState<string>()
   const searchRef = useRef<HTMLInputElement>(null)
+  const addQuantityRef = useRef<HTMLInputElement>(null)
 
   const rules = formats.find((item) => item.format === format)
   const zones = allowedZones(rules)
@@ -97,21 +103,61 @@ export function DeckEditor({
   const counters = zoneCounters(rules, countZones(cards))
   const copies = copyProblems(rules, cards)
 
+  /** A quantidade do campo "Quantidade", ou null (com o erro no campo e o foco nele) se for inválida. */
+  function readAddQuantity(): number | null {
+    const text = addQuantity.trim()
+    const result = cardQuantitySchema.safeParse(text === '' ? undefined : Number(text))
+    if (result.success) return result.data
+    setAddQuantityError(result.error.issues[0]?.message ?? 'Informe a quantidade.')
+    addQuantityRef.current?.focus()
+    return null
+  }
+
   function addCard(name: string) {
+    const quantity = readAddQuantity()
+    if (quantity === null) return false
+
     const key = name.toLowerCase()
-    // Mesma carta na mesma zona vira uma linha só (a API também soma as linhas repetidas).
+    // Mesma carta na mesma zona vira uma linha só (a API também soma as linhas repetidas). Passar do limite do
+    // formato só avisa (copyProblems): quem decide é a API.
     const index = getValues('cards').findIndex(
       (card) => card.name.toLowerCase() === key && card.zone === targetZone,
     )
+    let total = quantity
     if (index >= 0) {
       const current = getValues(`cards.${index}.quantity`)
-      setValue(`cards.${index}.quantity`, (Number.isFinite(current) ? current : 0) + 1, {
+      total = (Number.isFinite(current) ? current : 0) + quantity
+      // Passou do limite técnico: o erro aparece na linha já, não só ao salvar.
+      setValue(`cards.${index}.quantity`, total, {
         shouldDirty: true,
+        shouldValidate: isSubmitted || total > MAX_QUANTITY,
       })
     } else {
-      append({ name, quantity: 1, zone: targetZone }, { shouldFocus: false })
+      append({ name, quantity, zone: targetZone }, { shouldFocus: false })
     }
-    setAnnouncement(`${name} adicionada em ${ZONE_LABELS[targetZone]}.`)
+    const zone = ZONE_LABELS[targetZone]
+    const added =
+      quantity === 1
+        ? `${name} adicionada em ${zone}.`
+        : `${quantity} cópias de ${name} adicionadas em ${zone}.`
+    setAnnouncement(
+      total > MAX_QUANTITY
+        ? `${added} A linha ficou com ${total}; o máximo é ${MAX_QUANTITY}.`
+        : added,
+    )
+    // Pronta para a próxima carta: 1 cópia e o foco na busca.
+    setAddQuantity('1')
+    setAddQuantityError(undefined)
+    searchRef.current?.focus()
+    return true
+  }
+
+  /** Botões − e + da linha: de 1 até o limite técnico. */
+  function stepQuantity(index: number, step: 1 | -1) {
+    const current = getValues(`cards.${index}.quantity`)
+    const base = Number.isFinite(current) ? current : 0
+    const next = Math.min(MAX_QUANTITY, Math.max(1, base + step))
+    setValue(`cards.${index}.quantity`, next, { shouldDirty: true, shouldValidate: isSubmitted })
   }
 
   function removeCard(index: number, name: string) {
@@ -217,13 +263,26 @@ export function DeckEditor({
               </option>
             ))}
           </SelectField>
-          <CardSearch
-            ref={searchRef}
-            label="Adicionar carta"
-            hint="Digite pelo menos 2 letras do nome em inglês e escolha com as setas e Enter."
-            onSelect={addCard}
+          <AddQuantityField
+            ref={addQuantityRef}
+            value={addQuantity}
+            hint={copyLimitHint(rules)}
+            error={addQuantityError}
+            onChange={(value) => {
+              setAddQuantity(value)
+              setAddQuantityError(undefined)
+            }}
+            onEnter={() => {
+              if (readAddQuantity() !== null) searchRef.current?.focus()
+            }}
           />
         </div>
+        <CardSearch
+          ref={searchRef}
+          label="Adicionar carta"
+          hint="Digite pelo menos 2 letras do nome em inglês e escolha com as setas e Enter."
+          onSelect={addCard}
+        />
         <p role="status" className="sr-only">
           {announcement}
         </p>
@@ -250,6 +309,7 @@ export function DeckEditor({
               ]
                 .filter(Boolean)
                 .join(' ')
+              const rowQuantity = cards[index]?.quantity ?? field.quantity
               const rowZone = cards[index]?.zone ?? field.zone
               const rowZones = zones.includes(rowZone) ? zones : [...zones, rowZone]
               return (
@@ -267,21 +327,55 @@ export function DeckEditor({
                       )}
                       {...register(`cards.${index}.name`)}
                     />
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={MAX_QUANTITY}
-                      aria-label={`Quantidade de ${name}`}
-                      aria-invalid={rowErrors?.quantity ? true : undefined}
-                      aria-describedby={describedBy || undefined}
-                      className={cn(
-                        FIELD_CLASSES,
-                        'w-20',
-                        rowErrors?.quantity && FIELD_ERROR_CLASSES,
-                      )}
-                      {...register(`cards.${index}.quantity`, { valueAsNumber: true })}
-                    />
+                    <div className="flex items-center gap-1">
+                      {/* Rótulo visual: o nome acessível do campo ("Quantidade de X", no aria-label) começa
+                          com esse texto (WCAG 2.5.3) e diz de qual carta é. */}
+                      <span
+                        aria-hidden="true"
+                        className="pr-1 text-sm text-slate-600 dark:text-slate-400"
+                      >
+                        Quantidade
+                      </span>
+                      {/* Os botões − e + são para mouse e toque (no celular o campo não tem setas). Pelo
+                          teclado, as setas no campo já sobem e descem; por isso ficam fora do Tab. */}
+                      <Button
+                        variant="secondary"
+                        tabIndex={-1}
+                        aria-label={`Diminuir quantidade de ${name}`}
+                        disabled={Number.isFinite(rowQuantity) && rowQuantity <= 1}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => stepQuantity(index, -1)}
+                        className="h-10 w-10 px-0 text-base"
+                      >
+                        −
+                      </Button>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={MAX_QUANTITY}
+                        aria-label={`Quantidade de ${name}`}
+                        aria-invalid={rowErrors?.quantity ? true : undefined}
+                        aria-describedby={describedBy || undefined}
+                        className={cn(
+                          FIELD_CLASSES,
+                          'w-20',
+                          rowErrors?.quantity && FIELD_ERROR_CLASSES,
+                        )}
+                        {...register(`cards.${index}.quantity`, { valueAsNumber: true })}
+                      />
+                      <Button
+                        variant="secondary"
+                        tabIndex={-1}
+                        aria-label={`Aumentar quantidade de ${name}`}
+                        disabled={Number.isFinite(rowQuantity) && rowQuantity >= MAX_QUANTITY}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => stepQuantity(index, 1)}
+                        className="h-10 w-10 px-0 text-base"
+                      >
+                        +
+                      </Button>
+                    </div>
                     <select
                       aria-label={`Zona de ${name}`}
                       aria-invalid={rowErrors?.zone ? true : undefined}

@@ -300,3 +300,188 @@ describe('NewDeckPage (editor de deck)', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('NewDeckPage (quantidade ao adicionar carta)', () => {
+  it('adiciona 4 cópias só com o teclado, sem enviar o deck, e volta para 1', async () => {
+    const fetch = mockEditorApi()
+    renderEditor()
+    const events = userEvent.setup()
+    await fillBasics(events)
+
+    screen.getByLabelText('Adicionar em').focus()
+    await events.tab()
+    const quantity = screen.getByLabelText('Quantidade')
+    expect(quantity).toHaveFocus()
+    expect(quantity).toHaveValue(1)
+    await events.clear(quantity)
+    await events.keyboard('4{Enter}')
+
+    // Enter na quantidade leva para a busca e não envia o formulário.
+    const search = screen.getByRole('combobox', { name: 'Adicionar carta' })
+    expect(search).toHaveFocus()
+    await events.keyboard('bolt')
+    await screen.findByRole('option', { name: 'Lightning Bolt' })
+    await events.keyboard('{ArrowDown}{Enter}')
+
+    expect(screen.getByLabelText('Quantidade de Lightning Bolt')).toHaveValue(4)
+    expect(screen.getByText('Deck 4/60 mín.')).toBeInTheDocument()
+    expect(screen.getByText('4 cópias de Lightning Bolt adicionadas em Deck.')).toBeInTheDocument()
+    expect(quantity).toHaveValue(1)
+    expect(search).toHaveValue('')
+    expect(search).toHaveFocus()
+    expect(fetch).not.toHaveBeenCalledWith('/api/decks', expect.anything())
+  })
+
+  it('soma a quantidade numa carta repetida e só avisa ao passar do limite', async () => {
+    let body: unknown
+    mockEditorApi({
+      'POST /api/decks': (init) => {
+        body = sentBody(init)
+        return jsonResponse(201, makeDeck())
+      },
+    })
+    renderEditor()
+    const events = userEvent.setup()
+    await fillBasics(events)
+
+    await addCardWithKeyboard(events, 'bolt', 'Lightning Bolt')
+    const quantity = screen.getByLabelText('Quantidade')
+    await events.clear(quantity)
+    await events.type(quantity, '3')
+    await addCardWithKeyboard(events, 'bolt', 'Lightning Bolt')
+
+    const row = screen.getByLabelText('Quantidade de Lightning Bolt')
+    expect(row).toHaveValue(4)
+    expect(screen.queryByText(/Lightning Bolt: no máximo/)).not.toBeInTheDocument()
+
+    await events.clear(quantity)
+    await events.type(quantity, '2')
+    await addCardWithKeyboard(events, 'bolt', 'Lightning Bolt')
+
+    expect(screen.getAllByLabelText(/^Quantidade de /)).toHaveLength(1)
+    expect(row).toHaveValue(6)
+    expect(row).toHaveAccessibleDescription('Lightning Bolt: no máximo 4 cópias; tem 6.')
+
+    // O aviso não bloqueia: quem decide é a API.
+    await events.click(screen.getByRole('button', { name: 'Criar deck' }))
+    await screen.findByText('Tela do deck')
+    expect(body).toMatchObject({ cards: [{ name: 'Lightning Bolt', quantity: 6, zone: 'main' }] })
+  })
+
+  it('soma que passa de 250 mostra o erro na linha na hora', async () => {
+    mockEditorApi()
+    renderEditor()
+    const events = userEvent.setup()
+    await fillBasics(events, 'casual')
+
+    const quantity = screen.getByLabelText('Quantidade')
+    await events.clear(quantity)
+    await events.type(quantity, '250')
+    await addCardWithKeyboard(events, 'bolt', 'Lightning Bolt')
+    const row = screen.getByLabelText('Quantidade de Lightning Bolt')
+    expect(row).not.toHaveAttribute('aria-invalid')
+
+    await events.clear(quantity)
+    await events.type(quantity, '5')
+    await addCardWithKeyboard(events, 'bolt', 'Lightning Bolt')
+
+    expect(row).toHaveValue(255)
+    await waitFor(() => expect(row).toHaveAttribute('aria-invalid', 'true'))
+    expect(row).toHaveAccessibleDescription('A quantidade vai de 1 a 250.')
+    expect(
+      screen.getByText(
+        '5 cópias de Lightning Bolt adicionadas em Deck. A linha ficou com 255; o máximo é 250.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('mostra o limite de cópias do formato ao lado da quantidade', async () => {
+    mockEditorApi()
+    renderEditor()
+    const events = userEvent.setup()
+    const format = await screen.findByLabelText('Formato')
+    const quantity = screen.getByLabelText('Quantidade')
+    expect(quantity).not.toHaveAccessibleDescription()
+
+    await events.selectOptions(format, 'modern')
+    expect(quantity).toHaveAccessibleDescription('Até 4 cópias; terrenos básicos sem limite.')
+
+    await events.selectOptions(format, 'commander')
+    expect(quantity).toHaveAccessibleDescription('1 cópia por carta; terrenos básicos sem limite.')
+
+    await events.selectOptions(format, 'casual')
+    expect(quantity).toHaveAccessibleDescription('Sem limite de cópias.')
+  })
+
+  it('avisa o singleton do Commander ao adicionar mais de uma cópia', async () => {
+    mockEditorApi()
+    renderEditor()
+    const events = userEvent.setup()
+    await fillBasics(events, 'commander')
+
+    const quantity = screen.getByLabelText('Quantidade')
+    await events.clear(quantity)
+    await events.type(quantity, '2')
+    await addCardWithKeyboard(events, 'krenko', 'Krenko, Mob Boss')
+
+    expect(screen.getByLabelText('Quantidade de Krenko, Mob Boss')).toHaveValue(2)
+    expect(
+      screen.getByText(
+        'Krenko, Mob Boss: o Commander só aceita 1 cópia de cada carta (exceto terrenos básicos); tem 2.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('não adiciona com quantidade inválida e mostra o erro no campo', async () => {
+    mockEditorApi()
+    renderEditor()
+    const events = userEvent.setup()
+    await fillBasics(events)
+
+    const quantity = screen.getByLabelText('Quantidade')
+    await events.clear(quantity)
+    await events.type(quantity, '0')
+    await addCardWithKeyboard(events, 'bolt', 'Lightning Bolt')
+
+    expect(quantity).toHaveAttribute('aria-invalid', 'true')
+    expect(quantity).toHaveAccessibleDescription(
+      expect.stringContaining('A quantidade vai de 1 a 250.'),
+    )
+    expect(quantity).toHaveFocus()
+    expect(screen.queryByLabelText('Quantidade de Lightning Bolt')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Adicionar carta' })).toHaveValue('bolt')
+
+    await events.clear(quantity)
+    await events.keyboard('{Enter}')
+    expect(quantity).toHaveAccessibleDescription(expect.stringContaining('Informe a quantidade.'))
+
+    await events.type(quantity, '2')
+    expect(quantity).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('os botões − e + da linha mudam a quantidade entre 1 e o limite técnico', async () => {
+    mockEditorApi()
+    renderEditor()
+    const events = userEvent.setup()
+    await fillBasics(events)
+    await addCardWithKeyboard(events, 'bolt', 'Lightning Bolt')
+
+    const row = screen.getByLabelText('Quantidade de Lightning Bolt')
+    const less = screen.getByRole('button', { name: 'Diminuir quantidade de Lightning Bolt' })
+    const more = screen.getByRole('button', { name: 'Aumentar quantidade de Lightning Bolt' })
+    expect(less).toBeDisabled()
+
+    await events.click(more)
+    await events.click(more)
+    expect(row).toHaveValue(3)
+    expect(screen.getByText('Deck 3/60 mín.')).toBeInTheDocument()
+
+    await events.click(less)
+    expect(row).toHaveValue(2)
+    expect(less).toBeEnabled()
+
+    await events.clear(row)
+    await events.type(row, '250')
+    expect(more).toBeDisabled()
+  })
+})

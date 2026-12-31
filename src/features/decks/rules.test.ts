@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { allowedZones, copyProblems, countZones, zoneCounters } from '@/features/decks/rules'
+import {
+  allowedZones,
+  copyLimitHint,
+  copyProblems,
+  countZones,
+  zoneCounters,
+} from '@/features/decks/rules'
 import { formats } from '@/test/decks'
 
 const [modern, commander, casual] = formats
@@ -78,5 +84,20 @@ describe('allowedZones e countZones', () => {
         { quantity: 2, zone: 'sideboard' },
       ]),
     ).toEqual({ main: 4, sideboard: 2, commander: 0 })
+  })
+})
+
+describe('copyLimitHint', () => {
+  it('dica do limite de cópias por formato', () => {
+    expect(copyLimitHint(modern)).toBe('Até 4 cópias; terrenos básicos sem limite.')
+    expect(copyLimitHint(commander)).toBe('1 cópia por carta; terrenos básicos sem limite.')
+    expect(copyLimitHint(casual)).toBe('Sem limite de cópias.')
+    expect(copyLimitHint({ ...modern, maxCopies: 1 })).toBe(
+      'Até 1 cópia; terrenos básicos sem limite.',
+    )
+  })
+
+  it('sem formato escolhido, sem dica', () => {
+    expect(copyLimitHint(undefined)).toBeNull()
   })
 })
