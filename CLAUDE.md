@@ -45,7 +45,8 @@ O front repete limites só para dar feedback rápido; quem decide é a API, e o 
 - Front e API na mesma origem: proxy do Vite em dev, proxy reverso em produção. Por isso as chamadas usam `/api/...` relativo.
 - Variável `VITE_*` vai para o bundle e qualquer um lê: nunca ponha segredo nela.
 - Nada de `dangerouslySetInnerHTML` com conteúdo de usuário.
-- Sessão no front = `useCurrentUser()` (query `['auth', 'me']`; `null` = deslogado, porque o 401 do `/me` não é erro). Login, cadastro e logout atualizam essa query; login e cadastro marcam como velho o que foi buscado sem sessão (ex.: `isOwner` de um deck), e o logout tira do cache o resto do que foi buscado com a sessão.
+- Sessão no front = `useCurrentUser()` (query `['auth', 'me']`; `null` = deslogado, porque o 401 do `/me` não é erro). Login, confirmação do e-mail e logout atualizam essa query; login e confirmação marcam como velho o que foi buscado sem sessão (ex.: `isOwner` de um deck), e o logout tira do cache o resto do que foi buscado com a sessão.
+- A conta só entra depois de confirmar o e-mail: o cadastro (201) NÃO cria sessão e vai para `/confirmar-email`; o login com e-mail não confirmado responde 403 com `code: "email_not_confirmed"` (`isEmailNotConfirmed`) e também vai para lá. O usuário vai no `state` da navegação (`ConfirmEmailState`), nunca na URL. O reenvio do código responde 202 sempre e a mensagem não diz se a conta existe.
 - Rotas que exigem login ficam dentro do `RequireAuth` em `router.tsx`, que manda para `/entrar?voltar=<caminho>`. Todo `?voltar=` passa por `safeReturnPath` (só caminho interno; `//`, barra invertida, caractere de controle e URL absoluta caem no início) para não virar open redirect.
 
 ## Comandos

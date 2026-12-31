@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { MemoryRouter, createMemoryRouter, type RouteObject } from 'react-router'
+import { MemoryRouter, createMemoryRouter, type InitialEntry, type RouteObject } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
 function createTestQueryClient() {
@@ -22,7 +22,10 @@ export function renderWithProviders(ui: ReactElement, { route = '/' } = {}) {
  * Renderiza um conjunto de rotas (para testar redirecionamentos). `router.state.location` diz onde o
  * usuário foi parar.
  */
-export function renderRoutes(routes: RouteObject[], { route = '/' } = {}) {
+export function renderRoutes(
+  routes: RouteObject[],
+  { route = '/' }: { route?: InitialEntry } = {},
+) {
   const client = createTestQueryClient()
   const router = createMemoryRouter(routes, { initialEntries: [route] })
   const result = render(

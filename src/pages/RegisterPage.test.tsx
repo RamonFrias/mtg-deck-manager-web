@@ -1,16 +1,19 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { currentUserKey } from '@/features/auth/queries'
+import { ConfirmEmailPage } from '@/pages/ConfirmEmailPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { jsonResponse, mockApi, sentBody } from '@/test/fetch'
 import { renderRoutes } from '@/test/render'
 
-const user = { id: '1', userName: 'Jace', email: 'jace@exemplo.com' }
+const user = { id: '1', userName: 'Jace', email: 'jace@exemplo.com', emailConfirmed: false }
 
 function renderRegister(route = '/cadastro') {
   return renderRoutes(
     [
       { path: '/cadastro', element: <RegisterPage /> },
+      { path: '/confirmar-email', element: <ConfirmEmailPage /> },
       { path: '/', element: <p>Início</p> },
     ],
     { route },
@@ -120,7 +123,7 @@ describe('RegisterPage', () => {
     )
   })
 
-  it('cadastra, já entra e vai para o início', async () => {
+  it('cadastra sem entrar e vai para a confirmação do e-mail, guardando o ?voltar=', async () => {
     let body: unknown
     mockApi({
       'GET /api/auth/me': () => jsonResponse(401),
@@ -129,12 +132,22 @@ describe('RegisterPage', () => {
         return jsonResponse(201, user)
       },
     })
-    const { router } = renderRegister()
+    const { router, client } = renderRegister('/cadastro?voltar=%2Fdecks%2Fnovo')
 
     await fillAndSubmit()
 
-    expect(await screen.findByText('Início')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/')
+    expect(await screen.findByRole('heading', { name: 'Confirmar e-mail' })).toBeInTheDocument()
+    expect(screen.getByText('Enviamos um código para o seu e-mail.')).toBeInTheDocument()
+    expect(screen.getByText('Jace')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/confirmar-email')
+    expect(router.state.location.search).toBe('?voltar=%2Fdecks%2Fnovo')
+    expect(router.state.location.state).toEqual({ userName: 'Jace', reason: 'registered' })
     expect(body).toEqual({ userName: 'Jace', email: 'jace@exemplo.com', password: 'Senha#123' })
+    // Sem sessão até confirmar o e-mail.
+    expect(client.getQueryData(currentUserKey)).toBeNull()
+    // O código acabou de ir: o reenvio já começa esperando.
+    const resend = screen.getByRole('button', { name: 'Reenviar código' })
+    expect(resend).toHaveAttribute('aria-disabled', 'true')
+    expect(resend).toHaveAccessibleDescription(/^Você pode pedir outro código em \d+ segundos\.$/)
   })
 })

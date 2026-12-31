@@ -39,4 +39,12 @@ describe('rotas', () => {
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
     expect(router.state.location.search).toBe('?voltar=%2Fdecks%2Fnovo')
   })
+
+  it('carrega a confirmação do e-mail sob demanda, sem login', async () => {
+    mockApi({ 'GET /api/auth/me': () => jsonResponse(401) })
+    renderApp('/confirmar-email')
+
+    expect(await screen.findByRole('heading', { name: 'Confirmar e-mail' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Nome de usuário')).toBeInTheDocument()
+  })
 })

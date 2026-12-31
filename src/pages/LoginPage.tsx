@@ -2,10 +2,12 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { LoginForm } from '@/features/auth/components/LoginForm'
 import { useCurrentUser } from '@/features/auth/queries'
 import {
+  CONFIRM_EMAIL_PATH,
   REGISTER_PATH,
   RETURN_PARAM,
   safeReturnPath,
   withReturnParam,
+  type ConfirmEmailState,
 } from '@/features/auth/redirect'
 
 export function LoginPage() {
@@ -20,7 +22,13 @@ export function LoginPage() {
   return (
     <section className="mx-auto max-w-sm space-y-6">
       <h1 className="text-2xl font-bold">Entrar</h1>
-      <LoginForm onSuccess={() => navigate(returnTo, { replace: true })} />
+      <LoginForm
+        onSuccess={() => navigate(returnTo, { replace: true })}
+        onEmailNotConfirmed={(userName) => {
+          const state: ConfirmEmailState = { userName, reason: 'login' }
+          void navigate(withReturnParam(CONFIRM_EMAIL_PATH, returnTo), { state })
+        }}
+      />
       <p className="text-sm">
         Não tem conta?{' '}
         <Link

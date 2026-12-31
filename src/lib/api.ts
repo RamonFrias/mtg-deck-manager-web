@@ -68,8 +68,10 @@ async function request<T>(
     )
   }
   if (response.status === 204) return undefined as T
-  if (responseType === 'text') return (await response.text()) as T
-  return (await response.json()) as T
+  const text = await response.text()
+  if (responseType === 'text') return text as T
+  // Resposta sem corpo fora do 204 (ex.: o 202 do reenvio do código) vira undefined.
+  return (text === '' ? undefined : JSON.parse(text)) as T
 }
 
 interface GetOptions {

@@ -26,7 +26,12 @@ describe('RequireAuth', () => {
   it('com sessão, mostra a rota', async () => {
     mockApi({
       'GET /api/auth/me': () =>
-        jsonResponse(200, { id: '1', userName: 'Jace', email: 'jace@exemplo.com' }),
+        jsonResponse(200, {
+          id: '1',
+          userName: 'Jace',
+          email: 'jace@exemplo.com',
+          emailConfirmed: true,
+        }),
     })
     renderRoutes(routes, { route: '/decks/42' })
 

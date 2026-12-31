@@ -2,7 +2,12 @@ import type { Deck, DeckSummary, FormatRules } from '@/features/decks/api'
 
 // Dados de exemplo dos decks para os testes, no formato do contrato da API.
 
-export const sessionUser = { id: 'u1', userName: 'Jace', email: 'jace@exemplo.com' }
+export const sessionUser = {
+  id: 'u1',
+  userName: 'Jace',
+  email: 'jace@exemplo.com',
+  emailConfirmed: true,
+}
 
 export const formats: FormatRules[] = [
   {

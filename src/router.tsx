@@ -24,6 +24,12 @@ export const routes: RouteObject[] = [
         lazy: () => import('@/pages/RegisterPage').then((m) => ({ Component: m.RegisterPage })),
       },
       {
+        // Pública: a conta só entra depois de confirmar o e-mail com o código.
+        path: 'confirmar-email',
+        lazy: () =>
+          import('@/pages/ConfirmEmailPage').then((m) => ({ Component: m.ConfirmEmailPage })),
+      },
+      {
         path: 'comunidade',
         lazy: () => import('@/pages/CommunityPage').then((m) => ({ Component: m.CommunityPage })),
       },
